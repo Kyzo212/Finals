@@ -38,10 +38,13 @@ router.post('/', async (req, res) => {
   const { activity_id, requested_by, amount_requested, purpose } = req.body;
   if (!activity_id || !requested_by || !amount_requested)
     return res.status(400).json({ error: 'activity_id, requested_by, amount_requested are required.' });
+  const amount = parseFloat(String(amount_requested).replace(/,/g, ''));
+  if (isNaN(amount) || amount <= 0)
+    return res.status(400).json({ error: 'amount_requested must be a valid positive number.' });
   const [result] = await db.execute(
     `INSERT INTO budget_requests (activity_id,requested_by,amount_requested,purpose,status)
      VALUES (?,?,?,?,'Pending')`,
-    [activity_id, requested_by, amount_requested, purpose||null]
+    [activity_id, requested_by, amount, purpose||null]
   );
   res.json({ ok: true, id: result.insertId });
 });

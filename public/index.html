@@ -5,9 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login — SCOMS</title>
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .transition-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(120deg, #1a2340 0%, #2d4a8a 60%, #1e3a6e 100%);
+      z-index: 9999;
+      pointer-events: none;
+      transform: translateX(-105%) skewX(-3deg);
+      transition: transform .5s cubic-bezier(.86,0,.07,1);
+    }
+    .transition-overlay.active {
+      transform: translateX(0) skewX(0deg);
+      pointer-events: all;
+    }
+  </style>
 </head>
 <body>
-<div class="login-page">
+<div class="transition-overlay" id="transitionOverlay"></div>
+<div class="login-page" id="loginPage">
   <div class="login-card">
     <div class="login-header">
       <span class="logo-icon">&#127979;</span>
@@ -25,13 +41,10 @@
           <label>Password</label>
           <input type="password" name="password" placeholder="Enter password" required>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px">
+        <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;justify-content:center;padding:10px">
           Login
         </button>
       </form>
-      <p style="text-align:center;margin-top:14px;font-size:.78rem;color:#8a99b8">
-        Default: <code>admin</code> / <code>admin123</code>
-      </p>
     </div>
   </div>
 </div>
@@ -44,6 +57,11 @@
     e.preventDefault();
     const fd = new FormData(e.target);
     const errorEl = document.getElementById('errorMsg');
+    const loginBtn = document.getElementById('loginBtn');
+
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Logging in...';
+
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -52,11 +70,22 @@
         body: JSON.stringify({ username: fd.get('username'), password: fd.get('password') }),
       });
       const data = await res.json();
-      if (!res.ok) { errorEl.textContent = data.error; errorEl.style.display = 'flex'; return; }
-      location.href = '/dashboard.html';
+      if (!res.ok) {
+        errorEl.textContent = data.error;
+        errorEl.style.display = 'flex';
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Login';
+        return;
+      }
+      // Curtain transition then redirect
+      const overlay = document.getElementById('transitionOverlay');
+      overlay.classList.add('active');
+      setTimeout(() => { location.href = '/dashboard.html'; }, 500);
     } catch {
       errorEl.textContent = 'Connection error. Is the server running?';
       errorEl.style.display = 'flex';
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Login';
     }
   });
 </script>

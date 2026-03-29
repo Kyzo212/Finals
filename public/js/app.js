@@ -15,9 +15,16 @@ async function api(url, options = {}) {
   return data;
 }
 
-// --- Auth check (redirect to login if not logged in) ---
+// --- Auth check ---
 let _currentUser = null;
 async function requireAuth() {
+  // Auto-logout on page refresh
+  const navEntry = performance.getEntriesByType('navigation')[0];
+  if (navEntry && navEntry.type === 'reload') {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    location.href = '/index.html';
+    return;
+  }
   try {
     _currentUser = await api('/api/auth/me');
     return _currentUser;
@@ -26,70 +33,147 @@ async function requireAuth() {
   }
 }
 
-// --- Render shared layout (sidebar + topbar) ---
+// --- Page transition helper ---
+function navigateTo(href) {
+  const overlay = document.getElementById('transitionOverlay');
+  if (overlay) {
+    overlay.classList.add('active');
+    setTimeout(() => { location.href = href; }, 500);
+  } else {
+    location.href = href;
+  }
+}
+
+// --- Render shared layout (topbar + hamburger drawer) ---
 function renderLayout(pageTitle) {
   const u = _currentUser || {};
   const p = location.pathname;
   const isActive = (path) => p.includes(path) ? 'active' : '';
 
   document.body.innerHTML = `
-    <nav class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-title">&#127979; SCOMS</div>
-        <div class="brand-sub">Student Council Officer Mgmt</div>
+    <!-- Page transition curtain -->
+    <div class="transition-overlay" id="transitionOverlay"></div>
+
+    <!-- Drawer overlay -->
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+
+    <!-- Slide-in Drawer -->
+    <nav class="drawer" id="drawer">
+      <div class="drawer-header">
+        <div>
+          <div class="brand-title">&#127979; SCOMS</div>
+          <div class="brand-sub">Student Council Officer Management</div>
+        </div>
+        <button class="drawer-close" id="drawerClose">&#10005;</button>
       </div>
 
       <div class="nav-section">Main</div>
       <a href="/dashboard.html" class="${p.includes('dashboard') ? 'active' : ''}">
-        <span>&#9783;</span> Dashboard
+        <span class="nav-icon">&#9783;</span> Dashboard
       </a>
 
       <div class="nav-section">Records</div>
       <a href="/pages/organizations.html" class="${isActive('organizations')}">
-        <span>&#127970;</span> Organizations
+        <span class="nav-icon">&#127970;</span> Organizations
       </a>
       <a href="/pages/academic-years.html" class="${isActive('academic-years')}">
-        <span>&#128197;</span> Academic Years
+        <span class="nav-icon">&#128197;</span> Academic Years
       </a>
       <a href="/pages/officers.html" class="${isActive('officers')}">
-        <span>&#128101;</span> Officers
+        <span class="nav-icon">&#128101;</span> Officers
       </a>
 
       <div class="nav-section">Activities</div>
       <a href="/pages/activities.html" class="${isActive('activities')}">
-        <span>&#128198;</span> Activities
+        <span class="nav-icon">&#128198;</span> Activities
       </a>
       <a href="/pages/budget.html" class="${isActive('budget')}">
-        <span>&#128176;</span> Budget Requests
+        <span class="nav-icon">&#128176;</span> Budget Requests
       </a>
 
       <div class="nav-section">Oversight</div>
       <a href="/pages/accountability.html" class="${isActive('accountability')}">
-        <span>&#9989;</span> Accountability
+        <span class="nav-icon">&#9989;</span> Accountability
       </a>
 
       ${u.role === 'Admin' ? `
       <div class="nav-section">System</div>
       <a href="/pages/users.html" class="${isActive('users')}">
-        <span>&#9881;</span> Users
+        <span class="nav-icon">&#9881;</span> Users
       </a>` : ''}
 
-      <div class="sidebar-footer">
-        <a href="#" id="logoutBtn">&#10132; Logout</a>
+      <div class="drawer-footer">
+        <a href="#" id="logoutBtn">
+          <span class="nav-icon">&#10132;</span> Logout
+        </a>
       </div>
     </nav>
 
-    <div class="topbar">
-      <span class="topbar-title">${pageTitle}</span>
-      <div class="topbar-user">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn" aria-label="Open menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <a class="topbar-brand" href="/dashboard.html" style="text-decoration:none" id="homeLink">
+          <span class="brand-title">&#127979; SCOMS</span>
+          <span class="brand-sub">${pageTitle}</span>
+        </a>
+      </div>
+      <div class="topbar-right">
         <span>&#128100; ${u.fullName || ''}</span>
         <span class="badge badge-${u.role === 'Admin' ? 'primary' : 'secondary'}">${u.role || ''}</span>
       </div>
-    </div>
+    </header>
 
+    <!-- Main content -->
     <main class="main" id="content"></main>
   `;
 
+  // Hamburger toggle
+  const hamburgerBtn  = document.getElementById('hamburgerBtn');
+  const drawer        = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  const drawerClose   = document.getElementById('drawerClose');
+
+  function openDrawer() {
+    drawer.classList.add('open');
+    drawerOverlay.classList.add('visible');
+    hamburgerBtn.classList.add('open');
+  }
+  function closeDrawer() {
+    drawer.classList.remove('open');
+    drawerOverlay.classList.remove('visible');
+    hamburgerBtn.classList.remove('open');
+  }
+
+  hamburgerBtn.addEventListener('click', () => {
+    drawer.classList.contains('open') ? closeDrawer() : openDrawer();
+  });
+  drawerOverlay.addEventListener('click', closeDrawer);
+  drawerClose.addEventListener('click', closeDrawer);
+
+  // Transition on nav link click
+  drawer.querySelectorAll('a:not(#logoutBtn)').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (!href || href === '#') return;
+      e.preventDefault();
+      closeDrawer();
+      setTimeout(() => navigateTo(href), 100);
+    });
+  });
+
+  // Home link with transition
+  document.getElementById('homeLink').addEventListener('click', (e) => {
+    if (location.pathname.includes('dashboard')) return;
+    e.preventDefault();
+    navigateTo('/dashboard.html');
+  });
+
+  // Logout
   document.getElementById('logoutBtn').addEventListener('click', async (e) => {
     e.preventDefault();
     await api('/api/auth/logout', { method: 'POST' });
@@ -144,7 +228,6 @@ function showModal(title, bodyHTML, onSubmit) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const data = Object.fromEntries(fd.entries());
-    // Handle checkboxes
     overlay.querySelectorAll('input[type=checkbox]').forEach(cb => {
       data[cb.name] = cb.checked;
     });

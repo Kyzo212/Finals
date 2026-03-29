@@ -25,7 +25,7 @@ async function loadView() {
 
     <div class="row" style="align-items:flex-start">
       <!-- Profile Card -->
-      <div style="flex:0 0 280px">
+      <div class="profile-col">
         <div class="card">
           <div class="card-body" style="text-align:center;padding-top:28px">
             <div class="profile-avatar">&#128100;</div>

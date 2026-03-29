@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCOMS — Entity Relationship Diagram</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f2f8;
+      color: #1e2a3a;
+      min-height: 100vh;
+    }
+    header {
+      background: #1a2340;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+    header h1 {
+      margin: 0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    header span {
+      color: #8a99b8;
+      font-size: .75rem;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 14px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      padding: 20px 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .card h2 {
+      margin: 0 0 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1a2340;
+      border-bottom: 2px solid #edf0f7;
+      padding-bottom: 12px;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      min-width: 600px;
+    }
+    .diagram-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scroll-hint {
+      display: none;
+      text-align: center;
+      color: #8a99b8;
+      font-size: .75rem;
+      margin-bottom: 10px;
+    }
+    .legend {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .legend-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .78rem;
+      flex: 1 1 calc(50% - 10px);
+      min-width: 140px;
+    }
+    .legend-item strong {
+      display: block;
+      color: #1a2340;
+      margin-bottom: 2px;
+      font-size: .8rem;
+    }
+    .legend-item span { color: #5a6880; }
+    @media (max-width: 600px) {
+      .scroll-hint { display: block; }
+      .legend-item { flex: 1 1 100%; }
+    }
+    @media (min-width: 601px) {
+      header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+      }
+      header h1 { font-size: 1.1rem; }
+      .card { padding: 32px; }
+      .container { padding: 0 24px; margin: 36px auto; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>&#127979; SCOMS — Entity Relationship Diagram</h1>
+  <span>Student Council Officer Management System</span>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>&#128196; Database ERD</h2>
+    <p class="scroll-hint">&#8592; Scroll sideways to view full diagram &#8594;</p>
+    <div class="diagram-scroll">
+    <div class="mermaid">
+erDiagram
+    ORGANIZATIONS {
+        int org_id PK
+        varchar org_name
+        varchar org_acronym
+        enum org_type
+        enum status
+        timestamp created_at
+    }
+
+    ACADEMIC_YEARS {
+        int ay_id PK
+        varchar ay_label
+        enum semester
+        tinyint is_current
+        date start_date
+        date end_date
+    }
+
+    OFFICERS {
+        int officer_id PK
+        int org_id FK
+        int ay_id FK
+        varchar full_name
+        varchar student_id
+        varchar position
+        varchar course
+        tinyint year_level
+        varchar contact_email
+        varchar contact_number
+        enum status
+        text remarks
+        timestamp created_at
+    }
+
+    ACTIVITIES {
+        int activity_id PK
+        int org_id FK
+        int ay_id FK
+        varchar activity_title
+        text description
+        date activity_date
+        varchar venue
+        enum activity_type
+        enum status
+        timestamp created_at
+    }
+
+    BUDGET_REQUESTS {
+        int budget_id PK
+        int activity_id FK
+        int requested_by FK
+        decimal amount_requested
+        decimal amount_approved
+        text purpose
+        enum status
+        varchar reviewed_by
+        timestamp reviewed_at
+        text remarks
+        timestamp submitted_at
+    }
+
+    ACCOUNTABILITY_LOGS {
+        int log_id PK
+        int officer_id FK
+        enum log_type
+        text description
+        varchar logged_by
+        timestamp logged_at
+    }
+
+    USERS {
+        int user_id PK
+        varchar username
+        varchar password
+        varchar full_name
+        enum role
+        timestamp created_at
+    }
+
+    ORGANIZATIONS ||--o{ OFFICERS         : "has"
+    ORGANIZATIONS ||--o{ ACTIVITIES        : "conducts"
+    ACADEMIC_YEARS ||--o{ OFFICERS         : "scopes"
+    ACADEMIC_YEARS ||--o{ ACTIVITIES       : "scopes"
+    ACTIVITIES     ||--o{ BUDGET_REQUESTS  : "has"
+    OFFICERS       ||--o{ BUDGET_REQUESTS  : "requests"
+    OFFICERS       ||--o{ ACCOUNTABILITY_LOGS : "has"
+    </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <strong>ORGANIZATIONS</strong>
+        <span>Student councils and clubs</span>
+      </div>
+      <div class="legend-item">
+        <strong>ACADEMIC_YEARS</strong>
+        <span>Semester periods</span>
+      </div>
+      <div class="legend-item">
+        <strong>OFFICERS</strong>
+        <span>Elected/appointed student officers</span>
+      </div>
+      <div class="legend-item">
+        <strong>ACTIVITIES</strong>
+        <span>Events and programs per org</span>
+      </div>
+      <div class="legend-item">
+        <strong>BUDGET_REQUESTS</strong>
+        <span>Funding requests per activity</span>
+      </div>
+      <div class="legend-item">
+        <strong>ACCOUNTABILITY_LOGS</strong>
+        <span>Officer commendations & warnings</span>
+      </div>
+      <div class="legend-item">
+        <strong>USERS</strong>
+        <span>System login accounts (Admin/Staff)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'default', er: { diagramPadding: 40 } });
+</script>
+</body>
+</html>
